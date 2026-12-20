@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PakarKu - Sistem Pakar Diagnosa Interaktif</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --text:#1c2333; --muted:#667089; --line:#e3e7f0;
+  --pri:#4f46e5; --pri-d:#4338ca; --pri-soft:#eef0ff; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+  --shadow:0 6px 24px rgba(30,40,90,.08); --radius:14px;
+}
+[data-theme="dark"]{
+  --bg:#0f1320; --card:#171c2e; --text:#e8ebf5; --muted:#9aa3bd; --line:#262d45;
+  --pri:#7c83ff; --pri-d:#6a71f0; --pri-soft:#222849; --shadow:0 6px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 20px;background:linear-gradient(120deg,#4f46e5,#7c3aed);color:#fff}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{font-size:30px;background:rgba(255,255,255,.18);border-radius:12px;width:46px;height:46px;display:grid;place-items:center}
+.brand h1{margin:0;font-size:20px;line-height:1.1}
+.brand small{opacity:.85}
+.top-actions{display:flex;gap:8px;align-items:center}
+.top select{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:8px 10px;max-width:60vw}
+.top select option{color:#111}
+.icon-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:8px 12px}
+.tabs{display:flex;gap:4px;padding:10px 20px 0;max-width:1180px;margin:0 auto;overflow-x:auto}
+.tab{background:transparent;border:0;padding:10px 16px;border-radius:10px 10px 0 0;color:var(--muted);font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
+.tab.active{color:var(--pri);border-bottom-color:var(--pri);background:var(--card)}
+main{max-width:1180px;margin:0 auto;padding:0 20px 40px}
+.panel{background:var(--card);border-radius:0 var(--radius) var(--radius) var(--radius);box-shadow:var(--shadow);padding:22px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.card h3{margin:0 0 10px;font-size:16px}
+.muted{color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.seg{display:inline-flex;background:var(--pri-soft);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;padding:8px 14px;border-radius:9px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--pri);color:#fff}
+.btn{border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:10px;font-weight:600}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{background:var(--pri-d);color:#fff}
+.btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.progress{height:8px;background:var(--pri-soft);border-radius:99px;overflow:hidden;margin:12px 0 18px}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,#4f46e5,#7c3aed);border-radius:99px;transition:width .35s}
+.q-cat{display:inline-block;background:var(--pri-soft);color:var(--pri);font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.q-text{font-size:22px;font-weight:700;margin:12px 0 20px;line-height:1.35}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.ans{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 8px;font-weight:700;transition:.15s}
+.ans small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.ans:hover{transform:translateY(-2px);border-color:var(--pri);box-shadow:var(--shadow)}
+.ans.no:hover{border-color:var(--bad)}
+.hint{background:var(--pri-soft);border-radius:10px;padding:10px 14px;margin-top:16px;font-size:14px}
+.search{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-bottom:10px}
+.search:focus{outline:2px solid var(--pri);border-color:transparent}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--card);padding:5px 12px;border-radius:99px;font-size:13px;font-weight:600;color:var(--muted)}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.sym{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;transition:.15s}
+.sym.sel{border-color:var(--pri);background:var(--pri-soft)}
+.sym .t{flex:1 1 240px;font-weight:600}
+.sym .t small{display:block;color:var(--muted);font-weight:500}
+.lv{display:flex;gap:4px}
+.lv button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;color:var(--muted)}
+.lv button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.list-scroll{max-height:540px;overflow:auto;padding-right:4px}
+.bar{height:9px;background:var(--pri-soft);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4f46e5,#7c3aed);transition:width .4s}
+.mini{margin-bottom:12px}
+.mini .l{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:4px;gap:8px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;margin:2px 4px 2px 0;background:var(--pri-soft);color:var(--pri)}
+.tag.ok{background:rgba(22,163,74,.14);color:var(--ok)}
+.tag.miss{background:rgba(120,130,160,.15);color:var(--muted)}
+.sev-Ringan{background:rgba(22,163,74,.14);color:var(--ok)}
+.sev-Sedang{background:rgba(217,119,6,.15);color:var(--warn)}
+.sev-Berat{background:rgba(220,38,38,.13);color:var(--bad)}
+.removable{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.removable button{border:0;background:transparent;color:var(--muted);font-size:16px}
+.removable button:hover{color:var(--bad)}
+.hero{background:linear-gradient(120deg,#4f46e5,#7c3aed);color:#fff;border-radius:var(--radius);padding:22px;margin-bottom:16px}
+.hero h2{margin:0 0 4px}
+.hero .big{font-size:42px;font-weight:800;line-height:1}
+details.res{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+details.res summary{padding:14px 16px;cursor:pointer;list-style:none}
+details.res summary::-webkit-details-marker{display:none}
+details.res[open] summary{background:var(--pri-soft)}
+details.res .body{padding:4px 16px 16px}
+.rank{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;font-size:13px;font-weight:800;margin-right:8px}
+ol.sol{padding-left:20px;margin:6px 0}
+ol.sol li{margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--pri-soft);border-radius:12px;padding:14px;text-align:center}
+.stat b{display:block;font-size:26px;color:var(--pri)}
+.hist{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.empty{text-align:center;padding:30px;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(30px);background:#1c2333;color:#fff;padding:11px 20px;border-radius:10px;opacity:0;pointer-events:none;transition:.3s;z-index:50}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.note{font-size:13px;color:var(--muted);margin-top:14px;border-left:3px solid var(--warn);padding-left:10px}
+@media print{
+  .top,.tabs,.noprint,#toast,aside{display:none!important}
+  body{background:#fff;color:#000}
+  .panel,.card{box-shadow:none;border:0}
+  details.res{break-inside:avoid}
+  details.res .body{display:block}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo">🧠</div><div><h1>PakarKu</h1><small>Sistem Pakar Diagnosa Interaktif</small></div></div>
+  <div class="top-actions">
+    <select id="kbSelect" aria-label="Pilih bidang pakar"></select>
+    <button class="icon-btn" id="themeBtn" title="Ganti tema">🌙</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-act="tab" data-t="konsul">🩺 Konsultasi</button>
+  <button class="tab" data-act="tab" data-t="kb">📚 Basis Pengetahuan</button>
+  <button class="tab" data-act="tab" data-t="riwayat">🕘 Riwayat</button>
+  <button class="tab" data-act="tab" data-t="tentang">ℹ️ Tentang</button>
+</nav>
+<main>
+  <div class="panel" id="view"></div>
+</main>
+<div id="toast"></div>
+
+<script>
+/* =====================================================
+   BASIS PENGETAHUAN
+   gejala: [id, kategori, teks]   aturan: [idGejala, CF pakar]
+   ===================================================== */
+const KBS = {
+laptop:{
+  nama:"Kerusakan Laptop", ikon:"💻",
+  deskripsi:"Diagnosa penyebab masalah pada laptop berdasarkan gejala yang Anda alami.",
+  gejala:[
+    ["L01","Daya","Laptop tidak menyala sama sekali"],
+    ["L02","Daya","Lampu indikator charger tidak menyala"],
+    ["L03","Daya","Baterai cepat sekali habis"],
+    ["L04","Daya","Laptop langsung mati saat charger dicabut"],
+    ["L05","Layar","Layar blank (hitam) tetapi lampu power menyala"],
+    ["L06","Layar","Layar berkedip atau muncul garis-garis"],
+    ["L07","Sistem","Terdengar bunyi beep berulang saat dinyalakan"],
+    ["L08","Panas","Bodi laptop sangat panas"],
+    ["L09","Panas","Kipas berisik atau berputar kencang terus-menerus"],
+    ["L10","Performa","Laptop lambat dan sering hang"],
+    ["L11","Sistem","Sering muncul layar biru (blue screen)"],
+    ["L12","Penyimpanan","Terdengar bunyi klik/ketukan dari dalam laptop"],
+    ["L13","Penyimpanan","Proses booting sangat lama"],
+    ["L14","Jaringan","WiFi tidak terdeteksi atau tidak bisa terhubung"],
+    ["L15","Perangkat","Sebagian tombol keyboard tidak berfungsi"],
+    ["L16","Penyimpanan","Muncul pesan \"No bootable device\" / sistem operasi tidak ditemukan"],
+    ["L17","Sistem","Banyak iklan pop-up atau program asing yang tidak dikenal"],
+    ["L18","Performa","Penggunaan memori (RAM) selalu hampir penuh"]
+  ],
+  penyakit:[
+    {id:"D01",nama:"Adaptor / Charger Rusak",tingkat:"Ringan",
+     deskripsi:"Adaptor tidak lagi menyuplai daya yang cukup ke laptop.",
+     aturan:[["L01",.6],["L02",.9],["L03",.3]],
+     solusi:["Coba adaptor lain dengan spesifikasi (voltase & ampere) yang sama.","Periksa kabel adaptor dari lipatan atau kulit yang terkelupas.","Bersihkan port charger dari debu.","Ganti dengan adaptor original bila terbukti rusak."]},
+    {id:"D02",nama:"Baterai Drop / Rusak",tingkat:"Ringan",
+     deskripsi:"Kapasitas baterai sudah menurun drastis atau sel baterai rusak.",
+     aturan:[["L03",.9],["L04",.9],["L01",.2]],
+     solusi:["Cek kesehatan baterai (powercfg /batteryreport di Windows).","Kalibrasi baterai dengan pengisian penuh lalu pemakaian sampai habis.","Ganti baterai dengan yang original atau berkualitas baik.","Gunakan laptop langsung dengan charger sementara waktu."]},
+    {id:"D03",nama:"Motherboard Bermasalah",tingkat:"Berat",
+     deskripsi:"Papan induk mengalami kerusakan komponen seperti IC power atau jalur daya.",
+     aturan:[["L01",.8],["L05",.6],["L07",.5],["L11",.3]],
+     solusi:["Lepas baterai & charger, tekan tombol power 30 detik, lalu coba lagi.","Bawa ke teknisi/service center resmi untuk pengecekan komponen.","Hindari membongkar sendiri bila tidak berpengalaman.","Siapkan backup data sebelum servis bila memungkinkan."]},
+    {id:"D04",nama:"RAM Bermasalah",tingkat:"Sedang",
+     deskripsi:"Modul RAM kotor, longgar, atau rusak sehingga sistem gagal berjalan stabil.",
+     aturan:[["L07",.8],["L05",.6],["L11",.7],["L10",.4],["L18",.3]],
+     solusi:["Lepas dan pasang kembali modul RAM.","Bersihkan kontak emas RAM dengan penghapus karet.","Uji RAM dengan MemTest86 atau Windows Memory Diagnostic.","Ganti modul RAM bila ditemukan error."]},
+    {id:"D05",nama:"Layar LCD / Kabel Fleksibel Rusak",tingkat:"Sedang",
+     deskripsi:"Panel layar atau kabel fleksibel penghubung layar bermasalah.",
+     aturan:[["L05",.8],["L06",.9]],
+     solusi:["Hubungkan ke monitor eksternal; jika tampil normal, masalah ada pada panel/kabel.","Periksa apakah gambar muncul saat engsel digerakkan.","Ganti kabel fleksibel atau panel LCD di tempat servis."]},
+    {id:"D06",nama:"Overheating (Pendinginan Bermasalah)",tingkat:"Sedang",
+     deskripsi:"Kipas kotor atau pasta termal mengering sehingga prosesor terlalu panas.",
+     aturan:[["L08",.9],["L09",.9],["L10",.5],["L11",.3]],
+     solusi:["Bersihkan lubang ventilasi dan kipas dari debu.","Ganti pasta termal prosesor.","Gunakan cooling pad dan letakkan laptop di permukaan datar keras.","Tutup aplikasi berat yang tidak perlu."]},
+    {id:"D07",nama:"Harddisk / SSD Rusak",tingkat:"Berat",
+     deskripsi:"Media penyimpanan mengalami bad sector atau kerusakan fisik.",
+     aturan:[["L12",.9],["L13",.7],["L16",.9],["L11",.5],["L10",.5]],
+     solusi:["SEGERA backup data penting.","Cek kesehatan disk dengan CrystalDiskInfo atau chkdsk.","Ganti dengan SSD untuk performa lebih baik.","Instal ulang sistem operasi setelah penggantian."]},
+    {id:"D08",nama:"Serangan Malware / Virus",tingkat:"Sedang",
+     deskripsi:"Perangkat lunak berbahaya menggunakan sumber daya dan mengganggu sistem.",
+     aturan:[["L17",.9],["L10",.7],["L13",.5],["L18",.4]],
+     solusi:["Jalankan pemindaian penuh dengan antivirus terbaru.","Hapus program mencurigakan dari Control Panel.","Nonaktifkan program startup yang tidak dikenal.","Bila parah, backup data lalu instal ulang Windows."]},
+    {id:"D09",nama:"Kapasitas RAM Kurang / Terlalu Banyak Program Startup",tingkat:"Ringan",
+     deskripsi:"Beban memori melebihi kapasitas sehingga laptop terasa lambat.",
+     aturan:[["L10",.7],["L18",.9],["L13",.5]],
+     solusi:["Nonaktifkan program startup lewat Task Manager.","Tutup tab browser dan aplikasi yang tidak dipakai.","Tambah kapasitas RAM bila slot tersedia.","Bersihkan file sementara dan file sampah."]},
+    {id:"D10",nama:"Modul WiFi / Driver Bermasalah",tingkat:"Ringan",
+     deskripsi:"Driver jaringan korup atau modul WiFi tidak berfungsi.",
+     aturan:[["L14",.9]],
+     solusi:["Pastikan mode pesawat dan tombol WiFi tidak aktif.","Perbarui atau instal ulang driver WiFi.","Jalankan Network Troubleshooter dan reset pengaturan jaringan.","Ganti modul WiFi bila tetap tidak terdeteksi."]},
+    {id:"D11",nama:"Keyboard Rusak",tingkat:"Ringan",
+     deskripsi:"Keyboard kemasukan kotoran/cairan atau kabel keyboard longgar.",
+     aturan:[["L15",.95]],
+     solusi:["Bersihkan keyboard dengan blower atau kuas halus.","Cek driver keyboard di Device Manager.","Gunakan keyboard eksternal sementara.","Ganti keyboard internal di tempat servis."]}
+  ]
+},
+cabai:{
+  nama:"Penyakit & Hama Cabai", ikon:"🌶️",
+  deskripsi:"Identifikasi penyakit dan hama tanaman cabai dari gejala yang terlihat di lahan.",
+  gejala:[
+    ["T01","Daun","Daun menguning"],
+    ["T02","Daun","Daun keriting atau menggulung"],
+    ["T03","Buah","Buah busuk dengan bercak cekung kehitaman"],
+    ["T04","Daun","Bercak coklat bulat pada daun"],
+    ["T05","Batang","Tanaman layu mendadak"],
+    ["T06","Buah","Buah berlubang dan ada ulat di dalamnya"],
+    ["T07","Daun","Lapisan serbuk putih pada permukaan daun"],
+    ["T08","Umum","Pertumbuhan tanaman kerdil"],
+    ["T09","Daun","Ada kutu atau serangga kecil di bawah daun"],
+    ["T10","Batang","Pangkal batang busuk dan basah"],
+    ["T11","Daun","Daun belang mosaik kuning-hijau"],
+    ["T12","Daun","Pucuk daun menggulung ke atas dan menebal"],
+    ["T13","Daun","Daun tertutup lapisan jelaga hitam"],
+    ["T14","Buah","Buah mengering, mengerut, dan berwarna pucat"]
+  ],
+  penyakit:[
+    {id:"P01",nama:"Antraknosa (Patek)",tingkat:"Berat",
+     deskripsi:"Penyakit jamur Colletotrichum yang menyerang buah, terutama saat lembap.",
+     aturan:[["T03",.9],["T14",.7],["T04",.2]],
+     solusi:["Petik dan musnahkan buah terinfeksi.","Semprot fungisida berbahan aktif mankozeb atau azoksistrobin.","Atur jarak tanam agar sirkulasi udara baik.","Gunakan benih sehat dan rotasi tanaman."]},
+    {id:"P02",nama:"Layu Fusarium",tingkat:"Berat",
+     deskripsi:"Jamur tular tanah yang menyumbat pembuluh pengangkut air.",
+     aturan:[["T05",.8],["T01",.6],["T08",.4]],
+     solusi:["Cabut dan bakar tanaman yang terserang.","Gunakan Trichoderma pada tanah sebagai agen hayati.","Perbaiki drainase dan lakukan rotasi dengan non-solanaceae.","Pakai varietas tahan layu."]},
+    {id:"P03",nama:"Layu Bakteri",tingkat:"Berat",
+     deskripsi:"Bakteri Ralstonia solanacearum menyebabkan layu cepat tanpa menguning.",
+     aturan:[["T05",.9],["T10",.5]],
+     solusi:["Musnahkan tanaman sakit beserta tanah di sekitar akarnya.","Hindari genangan air dan luka pada akar.","Sterilkan alat pertanian.","Rotasi dengan tanaman bukan inang minimal 2 musim."]},
+    {id:"P04",nama:"Virus Kuning (Gemini)",tingkat:"Berat",
+     deskripsi:"Virus yang ditularkan kutu kebul; daun menguning, mengeriting, tanaman kerdil.",
+     aturan:[["T02",.8],["T01",.6],["T08",.7],["T12",.7],["T09",.4]],
+     solusi:["Cabut tanaman terinfeksi agar tidak menular.","Kendalikan kutu kebul dengan perangkap kuning dan insektisida nabati/kimia.","Gunakan mulsa plastik perak.","Tanam varietas toleran virus."]},
+    {id:"P05",nama:"Virus Mosaik",tingkat:"Sedang",
+     deskripsi:"Virus mosaik menimbulkan pola belang pada daun dan menurunkan hasil.",
+     aturan:[["T11",.9],["T08",.5],["T02",.4]],
+     solusi:["Cabut tanaman bergejala berat.","Kendalikan kutu daun sebagai vektor.","Cuci tangan dan sterilkan alat sebelum berpindah tanaman.","Gunakan benih bebas virus."]},
+    {id:"P06",nama:"Embun Tepung",tingkat:"Ringan",
+     deskripsi:"Jamur yang membentuk serbuk putih pada daun.",
+     aturan:[["T07",.9],["T01",.3]],
+     solusi:["Semprot fungisida belerang atau heksakonazol.","Kurangi kelembapan dan perbaiki jarak tanam.","Buang daun yang terinfeksi parah."]},
+    {id:"P07",nama:"Bercak Daun Cercospora",tingkat:"Ringan",
+     deskripsi:"Jamur penyebab bercak bulat coklat dengan tepi gelap pada daun.",
+     aturan:[["T04",.9],["T01",.5]],
+     solusi:["Semprot fungisida berbahan aktif tembaga atau mankozeb.","Kumpulkan dan musnahkan daun gugur.","Hindari penyiraman dari atas daun."]},
+    {id:"P08",nama:"Serangan Kutu Daun / Thrips",tingkat:"Sedang",
+     deskripsi:"Hama pengisap cairan daun yang juga menyebabkan embun jelaga.",
+     aturan:[["T09",.8],["T02",.5],["T13",.6],["T12",.3]],
+     solusi:["Semprot insektisida nabati (neem/bawang putih) atau insektisida sistemik.","Pasang perangkap lengket kuning/biru.","Lepas musuh alami seperti kumbang koksi.","Jaga kebersihan gulma di sekitar lahan."]},
+    {id:"P09",nama:"Lalat Buah",tingkat:"Sedang",
+     deskripsi:"Lalat meletakkan telur di dalam buah sehingga larva merusak daging buah.",
+     aturan:[["T06",.9],["T14",.3],["T03",.3]],
+     solusi:["Pasang perangkap atraktan metil eugenol.","Kumpulkan dan kubur buah terserang minimal 30 cm.","Panen tepat waktu sebelum terlalu matang.","Bungkus buah bila skala kecil."]},
+    {id:"P10",nama:"Busuk Pangkal Batang (Phytophthora)",tingkat:"Berat",
+     deskripsi:"Jamur air yang menyerang pangkal batang pada kondisi tanah becek.",
+     aturan:[["T10",.9],["T05",.5],["T01",.4]],
+     solusi:["Perbaiki drainase dan buat bedengan tinggi.","Aplikasikan fungisida sistemik (metalaksil/dimetomorf).","Buang tanaman sakit.","Hindari penyiraman berlebihan."]}
+  ]
+}};
+/* ubah array menjadi objek */
+Object.values(KBS).forEach(k=>{
+  k.gejala=k.gejala.map(g=>({id:g[0],kat:g[1],teks:g[2]}));
+  k.penyakit.forEach(p=>p.aturan=p.aturan.map(a=>({g:a[0],cf:a[1]})));
+});
+
+/* =====================================================
+   STATE & UTIL
+   ===================================================== */
+const LEVELS=[{v:.4,l:"Ragu"},{v:.6,l:"Cukup"},{v:.8,l:"Yakin"},{v:1,l:"Sangat"}];
+const HKEY="pakarku_riwayat_v1", TKEY="pakarku_tema";
+const state={kbId:"laptop",tab:"konsul",mode:"wizard",stage:"input",answers:{},asked:[],cat:"Semua",q:"",result:null,cur:null};
+const $=s=>document.querySelector(s);
+const kb=()=>KBS[state.kbId];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=v=>Math.round(v*100);
+const symOf=id=>kb().gejala.find(g=>g.id===id);
+const lvLabel=v=>(LEVELS.find(x=>x.v===v)||{l:v===0?"Tidak":Math.round(v*100)+"%"}).l;
+const confLabel=c=>c>=.8?"Sangat tinggi":c>=.6?"Tinggi":c>=.4?"Sedang":"Rendah";
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2200);}
+function loadHist(){try{return JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){return[]}}
+function saveHist(h){try{localStorage.setItem(HKEY,JSON.stringify(h))}catch(e){}}
+
+/* =====================================================
+   MESIN INFERENSI (Certainty Factor / MYCIN)
+   CF(H,E)=CFpakar x CFuser ; CFgabungan = old + new x (1 - old)
+   ===================================================== */
+function diagnose(k,answers){
+  const out=[];
+  k.penyakit.forEach(p=>{
+    let cf=0;const match=[],miss=[];
+    p.aturan.forEach(r=>{
+      const u=answers[r.g]||0;
+      if(u>0){const c=r.cf*u;cf=cf+c*(1-cf);match.push({g:r.g,w:r.cf,u,c});}
+      else miss.push({g:r.g,w:r.cf});
+    });
+    if(cf>0)out.push({p,cf,match,miss});
+  });
+  out.sort((a,b)=>b.cf-a.cf);
+  return out;
+}
+/* pertanyaan berikutnya: gejala paling informatif bagi hipotesis terkuat */
+function nextQuestion(){
+  const k=kb();
+  const un=k.gejala.filter(g=>!(g.id in state.answers));
+  if(!un.length)return null;
+  const cur=diagnose(k,state.answers);
+  const ids=new Set((cur.length?cur.slice(0,4).map(c=>c.p.id):k.penyakit.map(p=>p.id)));
+  let best=null,bs=-1;
+  un.forEach(g=>{
+    let s=0;
+    k.penyakit.forEach(p=>{if(ids.has(p.id)){const r=p.aturan.find(a=>a.g===g.id);if(r)s+=r.cf;}});
+    if(s>bs){bs=s;best=g;}
+  });
+  if(bs<=0&&cur.length)return null; // tidak ada pertanyaan relevan lagi
+  return best||un[0];
+}
+
+/* =====================================================
+   RENDER
+   ===================================================== */
+function render(){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.t===state.tab));
+  const v=$("#view");
+  if(state.tab==="konsul")v.innerHTML=konsulHTML();
+  else if(state.tab==="kb")v.innerHTML=kbHTML();
+  else if(state.tab==="riwayat")v.innerHTML=riwayatHTML();
+  else v.innerHTML=tentangHTML();
+  if(state.tab==="konsul"&&state.stage==="input"&&state.mode==="manual")renderSymList();
+}
+
+function konsulHTML(){
+  const k=kb();
+  if(state.stage==="result")return resultHTML();
+  return `
+  <div class="row between" style="margin-bottom:14px">
+    <div><h2 style="margin:0">${k.ikon} ${esc(k.nama)}</h2><div class="muted">${esc(k.deskripsi)}</div></div>
+    <div class="seg">
+      <button class="${state.mode==="wizard"?"on":""}" data-act="mode" data-m="wizard">Terpandu</button>
+      <button class="${state.mode==="manual"?"on":""}" data-act="mode" data-m="manual">Pilih Manual</button>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card" id="mainCard">${state.mode==="wizard"?wizardHTML():manualShell()}</div>
+    <aside class="card" id="aside">${asideHTML()}</aside>
+  </div>`;
+}
+
+function wizardHTML(){
+  const k=kb(),q=nextQuestion();
+  const done=Object.keys(state.answers).length;
+  const cur=diagnose(k,state.answers);
+  const high=cur[0]&&cur[0].cf>=.9;
+  state.cur=q?q.id:null;
+  let h=`<div class="row between"><b>Konsultasi terpandu</b><span class="muted">${done} dari ${k.gejala.length} gejala dijawab</span></div>
+  <div class="progress"><i style="width:${Math.round(done/k.gejala.length*100)}%"></i></div>`;
+  if(!q){
+    h+=`<div class="empty">✅ Semua pertanyaan relevan sudah dijawab.<br><br>
+      <button class="btn pri" data-act="result" ${done?"":"disabled"}>Lihat Hasil Diagnosa</button></div>`;
+  }else{
+    h+=`<span class="q-cat">${esc(q.kat)}</span>
+    <div class="q-text">Apakah Anda mengalami: <u>${esc(q.teks)}</u>?</div>
+    <div class="answers">
+      <button class="ans no" data-act="ans" data-v="0">Tidak<small>tidak ada</small></button>
+      <button class="ans" data-act="ans" data-v="0.4">Ragu-ragu<small>kemungkinan kecil</small></button>
+      <button class="ans" data-act="ans" data-v="0.6">Cukup yakin<small>kadang terjadi</small></button>
+      <button class="ans" data-act="ans" data-v="0.8">Yakin<small>sering terjadi</small></button>
+      <button class="ans" data-act="ans" data-v="1">Sangat yakin<small>pasti terjadi</small></button>
+    </div>
+    <div class="row between" style="margin-top:18px">
+      <div class="row">
+        <button class="btn" data-act="back" ${state.asked.length?"":"disabled"}>← Kembali</button>
+        <button class="btn" data-act="ans" data-v="0">Lewati / tidak tahu</button>
+      </div>
+      <button class="btn pri" data-act="result" ${done?"":"disabled"}>Lihat Hasil →</button>
+    </div>`;
+    if(high)h+=`<div class="hint">💡 Keyakinan sudah tinggi (${pct(cur[0].cf)}% untuk <b>${esc(cur[0].p.nama)}</b>). Anda bisa langsung melihat hasil.</div>`;
+  }
+  return h;
+}
+
+function manualShell(){
+  const cats=["Semua",...new Set(kb().gejala.map(g=>g.kat))];
+  return `<div class="row between" style="margin-bottom:10px"><b>Pilih gejala yang Anda alami</b>
+    <button class="btn pri" data-act="result">Diagnosa Sekarang →</button></div>
+  <input class="search" id="search" placeholder="🔍 Cari gejala..." value="${esc(state.q)}" autocomplete="off">
+  <div class="chips">${cats.map(c=>`<button class="chip ${state.cat===c?"on":""}" data-act="cat" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+  <div class="list-scroll" id="symList"></div>`;
+}
+function renderSymList(){
+  const box=$("#symList");if(!box)return;
+  const q=state.q.trim().toLowerCase();
+  const items=kb().gejala.filter(g=>(state.cat==="Semua"||g.kat===state.cat)&&(!q||g.teks.toLowerCase().includes(q)));
+  box.innerHTML=items.length?items.map(g=>{
+    const v=state.answers[g.id]||0;
+    return `<div class="sym ${v>0?"sel":""}"><div class="t">${esc(g.teks)}<small>${esc(g.kat)}</small></div>
+      <div class="lv">${LEVELS.map(l=>`<button class="${v===l.v?"on":""}" data-act="lvl" data-g="${g.id}" data-v="${l.v}">${l.l}</button>`).join("")}</div></div>`;
+  }).join(""):`<div class="empty">Tidak ada gejala yang cocok.</div>`;
+}
+
+function asideHTML(){
+  const k=kb();
+  const sel=Object.entries(state.answers).filter(([,v])=>v>0);
+  const cur=diagnose(k,state.answers).slice(0,3);
+  return `<h3>📋 Gejala terpilih (${sel.length})</h3>
+  ${sel.length?sel.map(([g,v])=>`<div class="removable"><span>${esc(symOf(g).teks)} <span class="tag">${lvLabel(v)}</span></span><button title="Hapus" data-act="rm" data-g="${g}">✕</button></div>`).join(""):`<div class="muted">Belum ada gejala yang dipilih.</div>`}
+  <h3 style="margin-top:18px">🔮 Dugaan sementara</h3>
+  ${cur.length?cur.map(c=>`<div class="mini"><div class="l"><span>${esc(c.p.nama)}</span><span>${pct(c.cf)}%</span></div><div class="bar"><i style="width:${pct(c.cf)}%"></i></div></div>`).join(""):`<div class="muted">Jawab beberapa pertanyaan untuk melihat dugaan.</div>`}
+  <button class="btn danger" style="margin-top:8px;width:100%" data-act="reset">↺ Ulangi dari awal</button>`;
+}
+
+function resultHTML(){
+  const k=kb(),res=state.result||[];
+  if(!res.length)return `<div class="empty"><div style="font-size:48px">🤔</div><h3>Belum ditemukan diagnosa yang cocok</h3>
+    <p>Coba pilih lebih banyak gejala atau ubah tingkat keyakinan Anda.</p>
+    <button class="btn pri" data-act="edit">← Ubah jawaban</button></div>`;
+  const top=res[0];
+  return `<div class="hero">
+    <div style="opacity:.85">Hasil diagnosa · ${esc(k.nama)}</div>
+    <h2>${esc(top.p.nama)}</h2>
+    <div class="row" style="gap:18px"><div class="big">${pct(top.cf)}%</div>
+    <div>Tingkat keyakinan: <b>${confLabel(top.cf)}</b><br><span class="tag sev-${top.p.tingkat}">Tingkat masalah: ${top.p.tingkat}</span></div></div>
+    <p style="margin:12px 0 0">${esc(top.p.deskripsi)}</p>
+  </div>
+  <div class="row noprint" style="margin-bottom:16px">
+    <button class="btn" data-act="edit">← Ubah jawaban</button>
+    <button class="btn" data-act="copy">📋 Salin</button>
+    <button class="btn" data-act="print">🖨️ Cetak / PDF</button>
+    <button class="btn" data-act="json">⬇️ Unduh JSON</button>
+    <button class="btn danger" data-act="reset">↺ Konsultasi baru</button>
+  </div>
+  <h3>Semua kemungkinan diagnosa</h3>
+  ${res.map((r,i)=>resItem(r,i)).join("")}
+  <div class="note">Hasil ini merupakan perkiraan berbasis aturan pakar dan tidak menggantikan pemeriksaan langsung oleh teknisi atau ahli di bidangnya.</div>`;
+}
+function resItem(r,i){
+  return `<details class="res" ${i===0?"open":""}>
+   <summary><div class="row between"><span><span class="rank">${i+1}</span><b>${esc(r.p.nama)}</b></span><b>${pct(r.cf)}%</b></div>
+   <div class="bar" style="margin-top:8px"><i style="width:${pct(r.cf)}%"></i></div></summary>
+   <div class="body">
+     <p class="muted">${esc(r.p.deskripsi)} <span class="tag sev-${r.p.tingkat}">${r.p.tingkat}</span></p>
+     <b>✅ Gejala yang cocok</b><div>${r.match.map(m=>`<span class="tag ok">${esc(symOf(m.g).teks)} (${lvLabel(m.u)} × ${m.w})</span>`).join("")}</div>
+     ${r.miss.length?`<b style="display:block;margin-top:10px">❔ Gejala lain yang biasa menyertai</b><div>${r.miss.map(m=>`<span class="tag miss">${esc(symOf(m.g).teks)}</span>`).join("")}</div>`:""}
+     <b style="display:block;margin-top:10px">🛠️ Solusi yang disarankan</b>
+     <ol class="sol">${r.p.solusi.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+   </div></details>`;
+}
+
+function kbHTML(){
+  const k=kb();
+  const rules=k.penyakit.reduce((a,p)=>a+p.aturan.length,0);
+  return `<h2 style="margin-top:0">📚 Basis Pengetahuan: ${esc(k.nama)}</h2>
+  <div class="stats"><div class="stat"><b>${k.gejala.length}</b>Gejala</div><div class="stat"><b>${k.penyakit.length}</b>Diagnosa</div><div class="stat"><b>${rules}</b>Aturan</div></div>
+  <p class="muted">Setiap aturan berbentuk <i>JIKA gejala MAKA diagnosa</i> dengan bobot keyakinan pakar (CF 0–1). Klik diagnosa untuk melihat aturannya.</p>
+  ${k.penyakit.map(p=>`<details class="res"><summary><b>${esc(p.id)} · ${esc(p.nama)}</b> <span class="tag sev-${p.tingkat}">${p.tingkat}</span></summary>
+   <div class="body"><table><tr><th>JIKA gejala</th><th>Bobot CF</th></tr>
+   ${p.aturan.map(a=>`<tr><td>${esc(a.g)} · ${esc(symOf(a.g).teks)}</td><td>${a.cf}</td></tr>`).join("")}</table></div></details>`).join("")}
+  <h3>Daftar gejala</h3>
+  <table><tr><th>Kode</th><th>Kategori</th><th>Gejala</th></tr>${k.gejala.map(g=>`<tr><td>${g.id}</td><td>${esc(g.kat)}</td><td>${esc(g.teks)}</td></tr>`).join("")}</table>`;
+}
+
+function riwayatHTML(){
+  const h=loadHist();
+  return `<div class="row between"><h2 style="margin:0">🕘 Riwayat Konsultasi</h2>${h.length?`<button class="btn danger" data-act="hclear">Hapus semua</button>`:""}</div><br>
+  ${h.length?h.map(x=>`<div class="hist"><div><b>${KBS[x.kbId]?KBS[x.kbId].ikon:""} ${esc(x.top)} — ${pct(x.cf)}%</b><br>
+    <span class="muted">${esc(KBS[x.kbId]?KBS[x.kbId].nama:x.kbId)} · ${new Date(x.ts).toLocaleString("id-ID")} · ${Object.values(x.answers).filter(v=>v>0).length} gejala</span></div>
+    <div class="row"><button class="btn" data-act="hopen" data-id="${x.id}">Buka</button><button class="btn danger" data-act="hdel" data-id="${x.id}">Hapus</button></div></div>`).join("")
+  :`<div class="empty"><div style="font-size:44px">📭</div>Belum ada riwayat. Hasil konsultasi akan tersimpan otomatis di peramban Anda.</div>`}`;
+}
+
+function tentangHTML(){
+  return `<h2 style="margin-top:0">ℹ️ Tentang PakarKu</h2>
+  <p>PakarKu adalah sistem pakar berbasis aturan yang meniru cara seorang ahli mendiagnosa masalah. Sistem menanyakan gejala, lalu menghitung kemungkinan penyebab dengan metode <b>Certainty Factor (CF)</b>.</p>
+  <h3>Cara kerja</h3>
+  <ol class="sol"><li><b>Basis pengetahuan</b> menyimpan gejala, diagnosa, dan bobot keyakinan pakar.</li>
+  <li><b>Mesin inferensi</b> menghitung CF = CF pakar × CF pengguna, lalu menggabungkan beberapa gejala dengan rumus <code>CFbaru = CFlama + CF × (1 − CFlama)</code>.</li>
+  <li><b>Pertanyaan adaptif</b>: mode Terpandu memilih gejala berikutnya yang paling relevan bagi dugaan terkuat.</li>
+  <li><b>Penjelasan</b>: hasil menampilkan gejala mana yang mendukung diagnosa dan solusinya.</li></ol>
+  <h3>Fitur</h3>
+  <ul><li>Dua bidang pakar (laptop &amp; cabai), mudah ditambah lewat objek <code>KBS</code> di kode.</li>
+  <li>Mode terpandu dan mode pilih manual dengan pencarian &amp; filter kategori.</li>
+  <li>Dugaan sementara real-time, tombol kembali, dan hapus gejala.</li>
+  <li>Riwayat otomatis (tersimpan lokal), salin, cetak/PDF, unduh JSON.</li>
+  <li>Mode gelap dan tampilan responsif untuk ponsel.</li></ul>
+  <div class="note">Seluruh data tersimpan di peramban Anda saja dan tidak dikirim ke server mana pun. Hasil diagnosa bersifat perkiraan.</div>`;
+}
+
+/* =====================================================
+   AKSI
+   ===================================================== */
+function showResult(save=true){
+  const k=kb();
+  if(!Object.values(state.answers).some(v=>v>0)){toast("Pilih minimal satu gejala terlebih dahulu");return;}
+  state.result=diagnose(k,state.answers);
+  state.stage="result";
+  if(save&&state.result.length){
+    const h=loadHist();
+    h.unshift({id:Date.now(),ts:Date.now(),kbId:state.kbId,answers:{...state.answers},top:state.result[0].p.nama,cf:state.result[0].cf});
+    saveHist(h.slice(0,50));
+  }
+  render();window.scrollTo({top:0,behavior:"smooth"});
+}
+function resetAll(){state.answers={};state.asked=[];state.result=null;state.stage="input";state.q="";state.cat="Semua";render();}
+function textResult(){
+  const k=kb(),res=state.result||[];
+  let t=`HASIL DIAGNOSA PAKARKU - ${k.nama}\n${new Date().toLocaleString("id-ID")}\n\nGejala:\n`;
+  Object.entries(state.answers).filter(([,v])=>v>0).forEach(([g,v])=>t+=`- ${symOf(g).teks} (${lvLabel(v)})\n`);
+  t+="\nDiagnosa:\n";
+  res.forEach((r,i)=>{t+=`${i+1}. ${r.p.nama} - ${pct(r.cf)}%\n`;});
+  if(res[0]){t+=`\nSolusi untuk ${res[0].p.nama}:\n`;res[0].p.solusi.forEach((s,i)=>t+=`${i+1}. ${s}\n`);}
+  return t;
+}
+function download(name,text,type){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-act]");if(!t)return;
+  const d=t.dataset;
+  switch(d.act){
+    case "tab":state.tab=d.t;render();break;
+    case "mode":state.mode=d.m;render();break;
+    case "ans":
+      if(state.cur){state.answers[state.cur]=parseFloat(d.v);state.asked.push(state.cur);render();}
+      break;
+    case "back":{
+      const last=state.asked.pop();if(last)delete state.answers[last];render();break;}
+    case "lvl":{
+      const v=parseFloat(d.v);
+      if(state.answers[d.g]===v)delete state.answers[d.g];else state.answers[d.g]=v;
+      renderSymList();$("#aside").innerHTML=asideHTML();break;}
+    case "cat":state.cat=d.c;render();break;
+    case "rm":delete state.answers[d.g];state.asked=state.asked.filter(x=>x!==d.g);render();break;
+    case "result":showResult();break;
+    case "edit":state.stage="input";render();break;
+    case "reset":resetAll();break;
+    case "copy":
+      (navigator.clipboard?navigator.clipboard.writeText(textResult()):Promise.reject()).then(()=>toast("Hasil disalin ✔")).catch(()=>{
+        const ta=document.createElement("textarea");ta.value=textResult();document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();toast("Hasil disalin ✔");});
+      break;
+    case "print":document.querySelectorAll("details.res").forEach(x=>x.open=true);window.print();break;
+    case "json":download("hasil-diagnosa.json",JSON.stringify({bidang:kb().nama,waktu:new Date().toISOString(),gejala:state.answers,hasil:(state.result||[]).map(r=>({diagnosa:r.p.nama,keyakinan:pct(r.cf)}))},null,2),"application/json");toast("File diunduh");break;
+    case "hopen":{
+      const x=loadHist().find(h=>String(h.id)===d.id);if(!x)break;
+      state.kbId=x.kbId;$("#kbSelect").value=x.kbId;state.answers={...x.answers};state.asked=[];
+      state.tab="konsul";showResult(false);break;}
+    case "hdel":saveHist(loadHist().filter(h=>String(h.id)!==d.id));render();toast("Riwayat dihapus");break;
+    case "hclear":if(confirm("Hapus semua riwayat?")){saveHist([]);render();}break;
+  }
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="search"){state.q=e.target.value;renderSymList();}
+});
+
+/* pilih bidang & tema */
+const sel=$("#kbSelect");
+sel.innerHTML=Object.entries(KBS).map(([id,k])=>`<option value="${id}">${k.ikon} ${k.nama}</option>`).join("");
+sel.addEventListener("change",()=>{state.kbId=sel.value;state.tab="konsul";resetAll();toast("Bidang diganti: "+kb().nama);});
+function setTheme(t){document.documentElement.dataset.theme=t;$("#themeBtn").textContent=t==="dark"?"☀️":"🌙";try{localStorage.setItem(TKEY,t)}catch(e){}}
+$("#themeBtn").addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+let saved=null;try{saved=localStorage.getItem(TKEY)}catch(e){}
+setTheme(saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+render();
+</script>
+</body>
+</html>
